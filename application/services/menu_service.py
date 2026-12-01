@@ -80,3 +80,37 @@ class MenuService:
         deleted = cursor.rowcount > 0
         cursor.close()
         return deleted
+
+
+    def get_items_by_user_id(self, user_id: int) -> List[dict]:
+        """Получить пункты меню, доступные конкретному пользователю"""
+        cursor = self.connection.cursor(pymysql.cursors.DictCursor)
+        cursor.execute("""
+            SELECT m.menu_item_id, m.menu_item_name, m.menu_item_link, m.menu_item_order, 
+                   m.menu_item_parent_id, m.icon_name, m.menu_item_is_hidden, 
+                   m.menu_item_description, m.menu_item_sidebar_hidden 
+            FROM menu_items m
+            INNER JOIN user_menu_items umi ON m.menu_item_id = umi.menu_item_id
+            WHERE umi.user_id = %s
+            ORDER BY m.menu_item_order ASC
+        """, (user_id,))
+        items = cursor.fetchall()
+        cursor.close()
+        return list(items)
+
+    def assign_menu_to_user(self, user_id: int, menu_item_id: int) -> bool:
+        """Привязать пункт меню к пользователю (для тестирования)"""
+        cursor = self.connection.cursor(pymysql.cursors.DictCursor)
+        try:
+            cursor.execute(
+                "INSERT INTO user_menu_items (user_id, menu_item_id) VALUES (%s, %s)",
+                (user_id, menu_item_id)
+            )
+            self.connection.commit()
+            return True
+        except Exception:
+            self.connection.rollback()
+            return False
+        finally:
+               cursor.close()
+            

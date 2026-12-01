@@ -7,12 +7,21 @@ from pymysql import Connection
 from application.services.user_service import UserService
 from infrastructure.db.mysql import mysql_conn
 from .user_deps import check_session
+from .role_deps import require_role  # <-- Импорт проверки роли
 
 router = APIRouter(prefix="/user", tags=["user"])
 
 class LogIn(BaseModel):
     login: str
     password: str
+    
+class UserCreate(BaseModel):
+    first_name: str
+    last_name: str
+    login: str
+    email: str
+    password: str
+
 
 @router.post("/login")
 async def login(
@@ -34,6 +43,7 @@ async def login(
     )
     return {"detail": "Successfully logged in"}
 
+
 @router.get("/get_users")
 async def get_users(
     limit: Optional[int] = 10, 
@@ -44,6 +54,7 @@ async def get_users(
     service = UserService(conn)
     users = service.get_all_users()
     return {"users": users, "page": page, "limit": limit}
+
 
 @router.get("/get_user_by_id/{user_id}")
 async def get_user(
@@ -56,3 +67,20 @@ async def get_user(
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
     return {"user": user}
+
+
+@router.post("/create_user")
+async def create_user(
+    user: UserCreate,
+    conn: Connection = Depends(mysql_conn),
+    session: str = Depends(require_role("admin"))  # <-- Здесь работает проверка роли
+):
+    service = UserService(conn)
+    new_user = service.create_user(
+        first_name=user.first_name,
+        last_name=user.last_name,
+        login=user.login,
+        email=user.email,
+        password=user.password
+    )
+    return {"user": new_user}

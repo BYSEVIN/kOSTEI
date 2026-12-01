@@ -9,7 +9,6 @@ from infrastructure.db.mysql import mysql_conn
 router = APIRouter(prefix="/menu", tags=["menu"])
 
 
-# --- Pydantic модели ---
 class MenuItemCreate(BaseModel):
     menu_item_name: str
     menu_item_link: Optional[str] = None
@@ -32,6 +31,7 @@ class MenuItemUpdate(BaseModel):
     menu_item_sidebar_hidden: Optional[bool] = None
 
 
+
 @router.get("/")
 async def get_all_menu_items(conn: Connection = Depends(mysql_conn)):
     service = MenuService(conn)
@@ -49,7 +49,6 @@ async def create_menu_item(item: MenuItemCreate, conn: Connection = Depends(mysq
 @router.put("/{item_id}")
 async def update_menu_item(item_id: int, item: MenuItemUpdate, conn: Connection = Depends(mysql_conn)):
     service = MenuService(conn)
-    # exclude_unset=True означает, что мы обновляем только те поля, которые были переданы
     updated = service.update_item(item_id, item.model_dump(exclude_unset=True))
     if not updated:
         raise HTTPException(status_code=404, detail="Menu item not found")
@@ -63,3 +62,21 @@ async def delete_menu_item(item_id: int, conn: Connection = Depends(mysql_conn))
     if not success:
         raise HTTPException(status_code=404, detail="Menu item not found")
     return {"detail": "Menu item deleted successfully"}
+
+
+@router.get("/user/{user_id}")
+async def get_menu_for_user(user_id: int, conn: Connection = Depends(mysql_conn)):
+    """Получить пункты меню, доступные конкретному пользователю"""
+    service = MenuService(conn)
+    items = service.get_items_by_user_id(user_id)
+    return {"user_id": user_id, "items": items}
+
+
+@router.post("/assign/{user_id}/{menu_item_id}")
+async def assign_menu_to_user(user_id: int, menu_item_id: int, conn: Connection = Depends(mysql_conn)):
+    """Вспомогательный эндпоинт: привязать пункт меню к пользователю"""
+    service = MenuService(conn)
+    success = service.assign_menu_to_user(user_id, menu_item_id)
+    if not success:
+        raise HTTPException(status_code=400, detail="Failed to assign menu or already exists")
+    return {"detail": f"Menu item {menu_item_id} successfully assigned to user {user_id}"}

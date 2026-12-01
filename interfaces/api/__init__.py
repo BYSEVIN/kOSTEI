@@ -1,8 +1,12 @@
 from fastapi import APIRouter
 from .user_router import router as user_router
-from .menu_router import router as menu_router  
+from .menu_router import router as menu_router
+from .role_router import router as role_router
+from .product_router import router as product_router  # <-- Новый импорт
 
 router = APIRouter(prefix="/api", tags=["api"])
 
 router.include_router(user_router, tags=["user"])
-router.include_router(menu_router, tags=["menu"])  
+router.include_router(menu_router, tags=["menu"])
+router.include_router(role_router, tags=["role"])
+router.include_router(product_router, tags=["products"])  # <-- Новое подключение
