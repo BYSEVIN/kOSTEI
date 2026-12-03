@@ -7,14 +7,23 @@ class ProductService:
     def __init__(self, conn: Connection):
         self.connection = conn
 
-    def get_all_products(self) -> List[dict]:
+    def get_all_products(self, name: Optional[str] = None) -> List[dict]:
         cursor = self.connection.cursor(pymysql.cursors.DictCursor)
-        cursor.execute("""
+        
+        query = """
             SELECT product_id, product_name, product_description, 
                    product_price, product_stock, product_category, created_at
             FROM products 
-            ORDER BY product_id DESC
-        """)
+        """
+        params = []
+        
+        if name:
+            query += " WHERE product_name LIKE %s"
+            params.append(f"%{name}%")
+            
+        query += " ORDER BY product_id DESC"
+        
+        cursor.execute(query, tuple(params))
         products = cursor.fetchall()
         cursor.close()
         return list(products)

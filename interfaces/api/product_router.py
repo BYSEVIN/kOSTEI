@@ -9,7 +9,6 @@ from infrastructure.db.mysql import mysql_conn
 router = APIRouter(prefix="/products", tags=["products"])
 
 
-
 class ProductCreate(BaseModel):
     product_name: str
     product_description: Optional[str] = None
@@ -27,11 +26,14 @@ class ProductUpdate(BaseModel):
 
 
 
-
 @router.get("/")
-async def get_all_products(conn: Connection = Depends(mysql_conn)):
+async def get_all_products(
+    name: Optional[str] = None,  # <-- Добавили параметр фильтра
+    conn: Connection = Depends(mysql_conn)
+):
+    """Получить все товары (с возможностью фильтрации по названию)"""
     service = ProductService(conn)
-    products = service.get_all_products()
+    products = service.get_all_products(name=name)  # <-- Передаем name в сервис
     return {"products": products}
 
 
