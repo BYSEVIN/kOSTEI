@@ -68,16 +68,14 @@ class RoleService:
         finally:
             cursor.close()
 
-    def user_has_role(self, user_id: int, role_name: str) -> bool:
-        """Проверка, есть ли у пользователя конкретная роль"""
+    def user_has_role_by_id(self, user_id: int, role_id: int) -> bool:
         cursor = self.connection.cursor(pymysql.cursors.DictCursor)
         cursor.execute("""
             SELECT 1
-            FROM user_roles ur
-            INNER JOIN roles r ON ur.role_id = r.role_id
-            WHERE ur.user_id = %s AND r.role_name = %s
+            FROM user_roles
+            WHERE user_id = %s AND role_id = %s
             LIMIT 1
-        """, (user_id, role_name))
+        """, (user_id, role_id))
         result = cursor.fetchone()
         cursor.close()
         return result is not None
