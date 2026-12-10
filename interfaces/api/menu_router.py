@@ -5,9 +5,10 @@ from pymysql import Connection
 
 from application.services.menu_service import MenuService
 from infrastructure.db.mysql import mysql_conn
+from .permission_deps import require_permission
+from domain.roles.permissions import Permissions
 
 router = APIRouter(prefix="/menu", tags=["menu"])
-
 
 class MenuItemCreate(BaseModel):
     menu_item_name: str
@@ -33,21 +34,33 @@ class MenuItemUpdate(BaseModel):
 
 
 @router.get("/")
-async def get_all_menu_items(conn: Connection = Depends(mysql_conn)):
+async def get_all_menu_items(
+    conn: Connection = Depends(mysql_conn),
+    user: dict = Depends(require_permission(Permissions.MenuRead))  # <-- Право на чтение
+):
     service = MenuService(conn)
     items = service.get_all_items()
     return {"items": items}
 
 
 @router.post("/")
-async def create_menu_item(item: MenuItemCreate, conn: Connection = Depends(mysql_conn)):
+async def create_menu_item(
+    item: MenuItemCreate,
+    conn: Connection = Depends(mysql_conn),
+    user: dict = Depends(require_permission(Permissions.MenuCreate))  # <-- Право на создание
+):
     service = MenuService(conn)
     new_item = service.create_item(item.model_dump())
     return {"item": new_item}
 
 
 @router.put("/{item_id}")
-async def update_menu_item(item_id: int, item: MenuItemUpdate, conn: Connection = Depends(mysql_conn)):
+async def update_menu_item(
+    item_id: int,
+    item: MenuItemUpdate,
+    conn: Connection = Depends(mysql_conn),
+    user: dict = Depends(require_permission(Permissions.MenuUpdate))  # <-- Право на обновление
+):
     service = MenuService(conn)
     updated = service.update_item(item_id, item.model_dump(exclude_unset=True))
     if not updated:
@@ -56,7 +69,11 @@ async def update_menu_item(item_id: int, item: MenuItemUpdate, conn: Connection 
 
 
 @router.delete("/{item_id}")
-async def delete_menu_item(item_id: int, conn: Connection = Depends(mysql_conn)):
+async def delete_menu_item(
+    item_id: int,
+    conn: Connection = Depends(mysql_conn),
+    user: dict = Depends(require_permission(Permissions.MenuDelete))  # <-- Право на удаление
+):
     service = MenuService(conn)
     success = service.delete_item(item_id)
     if not success:
@@ -64,17 +81,25 @@ async def delete_menu_item(item_id: int, conn: Connection = Depends(mysql_conn))
     return {"detail": "Menu item deleted successfully"}
 
 
+
 @router.get("/user/{user_id}")
-async def get_menu_for_user(user_id: int, conn: Connection = Depends(mysql_conn)):
-    """Получить пункты меню, доступные конкретному пользователю"""
+async def get_menu_for_user(
+    user_id: int,
+    conn: Connection = Depends(mysql_conn),
+    user: dict = Depends(require_permission(Permissions.MenuRead))  # <-- Право на чтение
+):
     service = MenuService(conn)
     items = service.get_items_by_user_id(user_id)
     return {"user_id": user_id, "items": items}
 
 
 @router.post("/assign/{user_id}/{menu_item_id}")
-async def assign_menu_to_user(user_id: int, menu_item_id: int, conn: Connection = Depends(mysql_conn)):
-    """Вспомогательный эндпоинт: привязать пункт меню к пользователю"""
+async def assign_menu_to_user(
+    user_id: int,
+    menu_item_id: int,
+    conn: Connection = Depends(mysql_conn),
+    user: dict = Depends(require_permission(Permissions.MenuAssign))  # <-- Право на назначение
+):
     service = MenuService(conn)
     success = service.assign_menu_to_user(user_id, menu_item_id)
     if not success:
