@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Создать товар</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        form { max-width: 400px; display: flex; flex-direction: column; gap: 10px; }
+        input, textarea { padding: 8px; }
+        button { padding: 10px; background: #007bff; color: white; border: none; cursor: pointer; }
+        #result { margin-top: 20px; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>Создать товар</h1>
+    <form id="productForm">
+        <input type="text" id="name" placeholder="Название товара" required>
+        <textarea id="description" placeholder="Описание"></textarea>
+        <input type="number" id="price" step="0.01" placeholder="Цена" required>
+        <input type="number" id="stock" placeholder="Количество на складе" value="0">
+        <input type="text" id="category" placeholder="Категория">
+        <button type="submit">Создать</button>
+    </form>
+    <div id="result"></div>
+
+    <script>
+        document.getElementById('productForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                product_name: document.getElementById('name').value,
+                product_description: document.getElementById('description').value || null,
+                product_price: parseFloat(document.getElementById('price').value),
+                product_stock: parseInt(document.getElementById('stock').value) || 0,
+                product_category: document.getElementById('category').value || null
+            };
+
+            try {
+                const response = await fetch('/api/products/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data),
+                    credentials: 'include'  // Важно для отправки куки (сессии)
+                });
+
+                const result = await response.json();
+                document.getElementById('result').innerText = JSON.stringify(result, null, 2);
+                
+                if (response.ok) {
+                    alert('Товар создан успешно!');
+                    document.getElementById('productForm').reset();
+                } else {
+                    alert('Ошибка: ' + (result.detail || 'Неизвестная ошибка'));
+                }
+            } catch (error) {
+                document.getElementById('result').innerText = 'Ошибка: ' + error.message;
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Обновить товар</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        form { max-width: 400px; display: flex; flex-direction: column; gap: 10px; }
+        input, textarea { padding: 8px; }
+        button { padding: 10px; background: #28a745; color: white; border: none; cursor: pointer; }
+        #result { margin-top: 20px; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>Обновить товар</h1>
+    <form id="updateForm">
+        <input type="number" id="id" placeholder="ID товара" required>
+        <input type="text" id="name" placeholder="Новое название">
+        <textarea id="description" placeholder="Новое описание"></textarea>
+        <input type="number" id="price" step="0.01" placeholder="Новая цена">
+        <input type="number" id="stock" placeholder="Новое количество">
+        <input type="text" id="category" placeholder="Новая категория">
+        <button type="submit">Обновить</button>
+    </form>
+    <div id="result"></div>
+
+    <script>
+        document.getElementById('updateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const productId = document.getElementById('id').value;
+            const data = {};
+            
+            if (document.getElementById('name').value) data.product_name = document.getElementById('name').value;
+            if (document.getElementById('description').value) data.product_description = document.getElementById('description').value;
+            if (document.getElementById('price').value) data.product_price = parseFloat(document.getElementById('price').value);
+            if (document.getElementById('stock').value) data.product_stock = parseInt(document.getElementById('stock').value);
+            if (document.getElementById('category').value) data.product_category = document.getElementById('category').value;
+
+            try {
+                const response = await fetch(`/api/products/${productId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data),
+                    credentials: 'include'
+                });
+
+                const result = await response.json();
+                document.getElementById('result').innerText = JSON.stringify(result, null, 2);
+                
+                if (response.ok) {
+                    alert('Товар обновлен успешно!');
+                } else {
+                    alert('Ошибка: ' + (result.detail || 'Неизвестная ошибка'));
+                }
+            } catch (error) {
+                document.getElementById('result').innerText = 'Ошибка: ' + error.message;
+            }
+        });
+    </script>
+</body>
+</html>
